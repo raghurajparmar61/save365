@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#137a4b"><meta name="apple-mobile-web-app-title" content="Save 365">
+<style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0}[hidden]{display:none!important}</style>
+<title>365 savings challenge</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* layout: summary band, progress, then one tabbed panel (amounts, calendar, growth, history) */
+:root{--bg:#f2f6f3;--card:#fff;--ink:#10241b;--mute:#5b6f65;--line:#dbe6df;--green:#137a4b;--on:#fff;--soft:#e3f2e9;--warn:#b3372f;
+--disp:'Space Grotesk',system-ui,sans-serif;--body:Inter,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1511;--card:#132019;--ink:#e8f2ec;--mute:#93a89d;--line:#263a2f;--green:#3fc483;--on:#05180e;--soft:#173526;--warn:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c1511;--card:#132019;--ink:#e8f2ec;--mute:#93a89d;--line:#263a2f;--green:#3fc483;--on:#05180e;--soft:#173526;--warn:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--body);font-variant-numeric:tabular-nums}
+main{max-width:1040px;margin:0 auto;padding-block:20px 110px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+h1,h2,.big,.val{font-family:var(--disp)}
+h1{font-size:22px;margin:0}h2{font-size:16px;margin:0}
+.mute{color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+.hero .big{font-size:clamp(38px,9vw,60px);font-weight:700;line-height:1.1;color:var(--green)}
+.track{height:12px;border-radius:9px;background:var(--soft);overflow:hidden;margin:12px 0 6px}
+.fill{height:100%;background:var(--green);width:0;transition:width .4s}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.stats{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:720px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.val{font-size:22px;font-weight:700}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-weight:500}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--green);color:var(--on);border-color:var(--green)}
+button.danger{color:var(--warn)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+input{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;max-width:100%}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.grid{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));margin-top:14px}
+.n{padding:0;height:46px;font-weight:600}
+.n.done{background:var(--green);border-color:var(--green);color:var(--on)}
+.n.sel{box-shadow:inset 0 0 0 3px var(--green);background:var(--soft)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px}
+.cal>span{text-align:center;color:var(--mute);font-size:12px}
+.day{height:58px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;overflow:hidden}
+.day small{font-size:11px;font-weight:600;color:var(--green)}
+.day.has{background:var(--soft)}
+.day.pick{border:2px solid var(--green)}
+ul{list-style:none;margin:10px 0 0;padding:0}
+li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+svg{display:block;width:100%;height:auto;margin-top:8px;touch-action:pan-y}
+svg text{fill:var(--mute);font-size:11px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);z-index:5;padding-block:12px calc(12px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:20px;width:min(360px,calc(100vw - 32px))}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog p{margin:8px 0 14px;overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--card);padding:9px 16px;border-radius:10px;z-index:9;width:max-content;max-width:90vw}
+@media(prefers-reduced-motion:reduce){.fill{transition:none}}
+</style>
+
+</head><body>
+<main>
+<header class="row"><h1>365 savings challenge</h1><span class="mute" id="status" role="status">Loading your savings…</span></header>
+
+<section class="card hero">
+  <div class="mute">Total saved</div>
+  <div class="big" id="saved">…</div>
+  <div class="mute">of a ₹66,795 target</div>
+  <div class="track" role="progressbar" aria-label="Savings progress" aria-valuemin="0" aria-valuemax="100" id="track"><div class="fill" id="fill"></div></div>
+  <div class="row"><strong id="pct">Loading…</strong><span class="mute" id="pend"></span></div>
+</section>
+
+<section class="stats">
+  <div class="card"><div class="mute">Remaining</div><div class="val" id="left">…</div></div>
+  <div class="card"><div class="mute">Numbers completed</div><div class="val" id="count">…</div></div>
+  <div class="card"><div class="mute">Days left in your year</div><div class="val" id="days">…</div><div class="mute" id="daysNote"></div></div>
+  <div class="card"><div class="mute">Highest / lowest saved</div><div class="val" id="hilo">–</div></div>
+</section>
+
+<nav class="seg" id="tabs" aria-label="Views">
+  <button data-tab="amounts" aria-pressed="true">Amounts</button>
+  <button data-tab="calendar" aria-pressed="false">Calendar</button>
+  <button data-tab="growth" aria-pressed="false">Growth</button>
+  <button data-tab="history" aria-pressed="false">History</button>
+</nav>
+
+<section class="card" id="amounts">
+  <div class="row">
+    <div class="seg" id="filters"><button data-f="all" aria-pressed="true">All</button><button data-f="pending" aria-pressed="false">Pending</button><button data-f="done" aria-pressed="false">Completed</button></div>
+    <div class="seg"><input id="find" type="number" min="1" max="365" placeholder="Find amount" aria-label="Find an amount" style="width:130px"><button id="multi" aria-pressed="false">Select several</button></div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <p class="mute" id="none" hidden></p>
+</section>
+
+<section class="card" id="calendar" hidden>
+  <div class="row"><button id="prev" aria-label="Previous month">‹</button><h2 id="month"></h2><button id="next" aria-label="Next month">›</button></div>
+  <div class="cal" id="cal"></div>
+  <p class="mute" id="monthSum"></p>
+  <h2 id="dayTitle"></h2><ul id="dayList"></ul>
+</section>
+
+<section class="card" id="growth" hidden>
+  <h2>Savings growth</h2><div class="mute" id="tip">Total saved over time</div>
+  <div id="chart"></div>
+</section>
+
+<section class="card" id="history" hidden>
+  <div class="row"><h2>Savings history</h2><div class="seg"><button id="export">Export CSV</button><button id="backup">Back up</button><button id="restore">Restore</button><input id="file" type="file" accept=".json,application/json" hidden><button id="reset" class="danger">Reset all</button></div></div>
+  <ul id="list"></ul>
+</section>
+</main>
+
+<div class="bar" id="bar" hidden><div class="row" style="max-width:1008px;margin:auto"><strong id="selSum"></strong><div class="seg"><button id="clear">Cancel</button><button class="primary" id="saveSel">Mark as saved</button></div></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<dialog id="dlg"><h2 id="dTitle"></h2><p id="dText"></p><div id="dExtra"></div><div class="row" style="justify-content:flex-end;margin-top:16px"><button id="dNo">Cancel</button><button id="dYes" class="primary"></button></div></dialog>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const TARGET = 66795, KEY = "savings365";
+const inr = n => "₹" + n.toLocaleString("en-IN");
+const iso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const parse = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y,m-1,d); };
+const nice = s => parse(s).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+const dayNo = s => { const d = parse(s); return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5; };
+
+let base = new Map(), ready = false;
+let filter = "all", multi = false, selected = new Set();
+let view = new Date(); view.setDate(1); let picked = iso(new Date());
+
+function data(){
+  return new Map(base);
+}
+const entries = () => [...data()].map(([a,v]) => ({a,d:v.d,t:v.t})).sort((x,y) => x.d.localeCompare(y.d) || x.t - y.t);
+const valid = v => v && /^\d{4}-\d{2}-\d{2}$/.test(v.d);
+
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 3500); }
+
+/* storage: this device */
+function persist(){
+  try { localStorage.setItem(KEY, JSON.stringify([...base])); return true; }
+  catch { toast("This browser could not save. Turn off private browsing and try again."); return false; }
+}
+function write(amount, value){
+  const old = base.get(amount);
+  value ? base.set(amount,value) : base.delete(amount);
+  if (!persist()) old ? base.set(amount,old) : base.delete(amount);
+  render();
+}
+function clean(rows){
+  const real = d => { const x = parse(d); return iso(x) === d; };
+  return new Map((Array.isArray(rows) ? rows : []).filter(r => Array.isArray(r) && Number.isInteger(r[0]) && r[0] >= 1 && r[0] <= 365 && valid(r[1]) && real(r[1].d)).map(([a,v]) => [a,{d:v.d,t:Number(v.t)||0}]));
+}
+function load(){
+  try { base = clean(JSON.parse(localStorage.getItem(KEY) || "[]")); ready = true; }
+  catch { ready = false; }
+  $("status").textContent = ready ? "Saved on this device" : "Could not read saved data in this browser.";
+  render();
+}
+function download(name, text, type){
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text],{type})); a.download = name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+
+/* dialog */
+function ask(title, text, yes, extra, onYes){
+  $("dTitle").textContent = title; $("dText").textContent = text; $("dYes").textContent = yes; $("dYes").disabled = false;
+  $("dExtra").replaceChildren(...(extra ? [extra] : []));
+  $("dYes").onclick = () => { if (onYes() !== false) $("dlg").close(); };
+  $("dlg").showModal();
+}
+$("dNo").onclick = () => $("dlg").close();
+
+function confirmSave(list){
+  const have = data(); list = list.filter(a => !have.has(a));
+  if (!ready || !list.length) return;
+  const sum = list.reduce((s,a) => s+a, 0), today = iso(new Date());
+  const label = document.createElement("label"); label.textContent = "Date saved ";
+  const input = document.createElement("input"); input.type = "date"; input.value = today; input.max = today; input.id = "when"; label.append(input);
+  ask("Have you saved "+inr(sum)+"?", list.length > 1 ? "Amounts: "+list.map(inr).join(", ") : "This marks "+list[0]+" as completed.", "Yes, I saved it", label, () => {
+    const d = input.value;
+    if (!d || d > today){ toast("Pick today or an earlier date."); return false; }
+    const now = data(), t = Date.now(); let n = 0;
+    list.forEach(a => { if (!now.has(a)) { write(a,{d,t:t+n}); n++; } });
+    selected.clear(); multi = false; picked = d; view = parse(d); view.setDate(1); render();
+    toast(inr(sum)+" recorded for "+nice(d));
+  });
+}
+function confirmUndo(a){
+  const v = data().get(a); if (!v) return;
+  ask("Undo "+inr(a)+"?", "Saved on "+nice(v.d)+". The number goes back to pending.", "Undo entry", null, () => { write(a,null); });
+}
+
+/* rendering */
+const cells = [];
+for (let a = 1; a <= 365; a++){
+  const b = document.createElement("button"); b.className = "n"; b.textContent = a; b.disabled = true;
+  b.onclick = () => {
+    if (data().has(a)) return confirmUndo(a);
+    if (!multi) return confirmSave([a]);
+    selected.has(a) ? selected.delete(a) : selected.add(a); render();
+  };
+  cells.push(b); $("grid").append(b);
+}
+
+function row(e, showDate){
+  const li = document.createElement("li"), s = document.createElement("span"), b = document.createElement("button");
+  s.textContent = inr(e.a) + (showDate ? "  ·  "+nice(e.d) : ""); b.textContent = "Undo";
+  b.onclick = () => confirmUndo(e.a); li.append(s,b); return li;
+}
+
+function render(){
+  const m = data(), list = entries();
+  const sum = list.reduce((s,e) => s+e.a, 0), pct = sum/TARGET*100;
+  $("saved").textContent = inr(sum); $("left").textContent = inr(TARGET-sum);
+  $("count").textContent = list.length+" / 365";
+  const shown = (Math.floor(pct*100)/100).toFixed(2);
+  $("pct").textContent = shown+"% saved"; $("fill").style.width = pct+"%"; $("track").setAttribute("aria-valuenow",shown);
+  $("pend").textContent = list.length === 365 ? "Challenge complete!" : (365-list.length)+" numbers pending";
+  const amounts = list.map(e => e.a);
+  $("hilo").textContent = amounts.length ? inr(Math.max(...amounts))+" / "+inr(Math.min(...amounts)) : "–";
+  const today = iso(new Date()), year = new Date().getFullYear();
+  const start = list.length ? list[0].d : null;
+  $("days").textContent = start ? Math.max(0, 365 - (dayNo(today)-dayNo(start))) : 365;
+  $("daysNote").textContent = (start ? "From "+nice(start) : "Starts with your first entry") + " · " + (dayNo(year+"-12-31")-dayNo(today)) + " left in "+year;
+
+  selected.forEach(a => { if (m.has(a)) selected.delete(a); });
+  const q = Number($("find").value); let visible = 0;
+  cells.forEach((b,i) => {
+    const a = i+1, done = m.has(a);
+    b.disabled = !ready;
+    b.className = "n" + (done ? " done" : selected.has(a) ? " sel" : "");
+    b.hidden = (filter === "done" && !done) || (filter === "pending" && done) || (q > 0 && q !== a);
+    b.setAttribute("aria-label", inr(a)+(done ? ", completed" : ", pending"));
+    b.title = done ? "Saved on "+nice(m.get(a).d) : "";
+    if (!b.hidden) visible++;
+  });
+  $("none").hidden = visible > 0; $("none").textContent = q > 0 ? "No "+(filter === "all" ? "" : filter+" ")+"amount "+q+" here." : "No numbers in this filter yet.";
+  $("multi").setAttribute("aria-pressed", multi);
+  $("bar").hidden = !multi;
+  $("selSum").textContent = selected.size+" selected · "+inr([...selected].reduce((s,a) => s+a, 0));
+  $("saveSel").disabled = !selected.size;
+
+  renderCalendar(list); renderChart(list);
+  $("list").replaceChildren(...list.slice().reverse().map(e => row(e,true)));
+  if (!list.length) $("list").innerHTML = "<li>No entries yet. Tap a number under Amounts to record your first one.</li>";
+  $("export").disabled = $("backup").disabled = $("reset").disabled = !list.length;
+}
+
+function renderCalendar(list){
+  const y = view.getFullYear(), mo = view.getMonth(), by = {};
+  list.forEach(e => (by[e.d] ||= []).push(e));
+  $("month").textContent = view.toLocaleDateString("en-IN",{month:"long",year:"numeric"});
+  const nodes = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d => Object.assign(document.createElement("span"),{textContent:d}));
+  for (let i = 0; i < new Date(y,mo,1).getDay(); i++) nodes.push(document.createElement("span"));
+  let total = 0;
+  for (let d = 1; d <= new Date(y,mo+1,0).getDate(); d++){
+    const key = iso(new Date(y,mo,d)), es = by[key] || [], s = es.reduce((t,e) => t+e.a, 0); total += s;
+    const b = document.createElement("button");
+    b.className = "day"+(es.length ? " has" : "")+(key === picked ? " pick" : "");
+    b.textContent = d;
+    if (s) b.append(Object.assign(document.createElement("small"),{textContent:s.toLocaleString("en-IN")}));
+    b.setAttribute("aria-label", nice(key)+(s ? ", "+inr(s)+" saved" : ""));
+    b.onclick = () => { picked = key; render(); };
+    nodes.push(b);
+  }
+  $("cal").replaceChildren(...nodes);
+  $("monthSum").textContent = "Saved this month: "+inr(total);
+  $("dayTitle").textContent = nice(picked);
+  $("dayList").replaceChildren(...(by[picked] || []).map(e => row(e,false)));
+  if (!by[picked]) $("dayList").innerHTML = "<li>Nothing saved on this date.</li>";
+}
+
+function renderChart(list){
+  if (!list.length){ $("chart").innerHTML = "<p class='mute'>Your chart appears after the first entry.</p>"; $("tip").textContent = "Total saved over time"; return; }
+  const by = new Map(); let run = 0;
+  list.forEach(e => { run += e.a; by.set(e.d, run); });
+  const first = dayNo(list[0].d), pts = [{n:first-1,v:0,d:null}, ...[...by].map(([d,v]) => ({n:dayNo(d),v,d}))];
+  const span = pts[pts.length-1].n - pts[0].n, max = run;
+  const W = Math.max(280, $("chart").clientWidth || 600), H = 240, L = 56, R = 10, T = 10, B = 24;
+  const x = n => L + (n-pts[0].n)/span*(W-L-R), y = v => T + (1-v/max)*(H-T-B);
+  const line = pts.map((p,i) => (i ? "L" : "M")+x(p.n).toFixed(1)+" "+y(p.v).toFixed(1)).join("");
+  const grid = [0,.5,1].map(f => { const v = Math.round(max*f); return `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${inr(v)}</text>`; }).join("");
+  const last = pts[pts.length-1];
+  $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Total saved grew to ${inr(max)}">${grid}<path d="${line}L${x(last.n)} ${y(0)}L${x(pts[0].n)} ${y(0)}Z" style="fill:var(--soft)"/><path d="${line}" style="fill:none;stroke:var(--green);stroke-width:2.5"/><circle id="dot" cx="${x(last.n)}" cy="${y(last.v)}" r="5" style="fill:var(--green)"/><text x="${x(pts[1].n)}" y="${H-6}" text-anchor="${span>1?"middle":"end"}">${nice(list[0].d)}</text>${by.size>1 && x(last.n)-x(pts[1].n)>150 ? `<text x="${W-R}" y="${H-6}" text-anchor="end">${nice(last.d)}</text>` : ""}</svg>`;
+  $("tip").textContent = inr(max)+" by "+nice(last.d);
+  const svg = $("chart").firstChild;
+  svg.onpointermove = svg.onpointerdown = ev => {
+    const px = (ev.clientX - svg.getBoundingClientRect().left) / svg.getBoundingClientRect().width * W;
+    const p = pts.slice(1).reduce((a,b) => Math.abs(x(b.n)-px) < Math.abs(x(a.n)-px) ? b : a);
+    const dot = svg.querySelector("#dot"); dot.setAttribute("cx",x(p.n)); dot.setAttribute("cy",y(p.v));
+    $("tip").textContent = inr(p.v)+" by "+nice(p.d);
+  };
+}
+
+/* controls */
+$("tabs").onclick = e => { const t = e.target.dataset.tab; if (!t) return;
+  [...$("tabs").children].forEach(b => { b.setAttribute("aria-pressed", b.dataset.tab === t); $(b.dataset.tab).hidden = b.dataset.tab !== t; });
+  if (t !== "amounts"){ multi = false; selected.clear(); } render(); };
+$("filters").onclick = e => { const f = e.target.dataset.f; if (!f) return; filter = f; [...$("filters").children].forEach(b => b.setAttribute("aria-pressed", b.dataset.f === f)); render(); };
+$("find").oninput = render;
+$("multi").onclick = () => { multi = !multi; selected.clear(); render(); };
+$("clear").onclick = () => { multi = false; selected.clear(); render(); };
+$("saveSel").onclick = () => confirmSave([...selected].sort((a,b) => a-b));
+$("prev").onclick = () => { view.setMonth(view.getMonth()-1); render(); };
+$("next").onclick = () => { view.setMonth(view.getMonth()+1); render(); };
+addEventListener("resize", () => renderChart(entries()));
+
+$("reset").onclick = () => {
+  const label = document.createElement("label"); label.textContent = "Type RESET to confirm ";
+  const input = document.createElement("input"); input.id = "word"; input.autocomplete = "off"; label.append(input);
+  ask("Delete all savings entries?", "All "+data().size+" completed numbers and their dates will be erased. This cannot be undone, so export a CSV first if you want a copy.", "Delete everything", label, () => {
+    [...data().keys()].forEach(a => write(a,null)); toast("Resetting your tracker…");
+  });
+  $("dYes").disabled = true;
+  input.oninput = () => $("dYes").disabled = input.value.trim().toUpperCase() !== "RESET";
+};
+
+$("export").onclick = () => {
+  let run = 0;
+  const csv = "Investment date,Amount (INR),Running total (INR)\r\n" + entries().map(e => { run += e.a; return [e.d,e.a,run].join(","); }).join("\r\n");
+  download("savings-history-"+iso(new Date())+".csv", "\ufeff"+csv, "text/csv");
+};
+$("backup").onclick = () => download("savings-backup-"+iso(new Date())+".json", JSON.stringify([...base]), "application/json");
+$("restore").onclick = () => $("file").click();
+$("file").onchange = async () => {
+  const f = $("file").files[0]; $("file").value = ""; if (!f) return;
+  let found;
+  try { found = clean(JSON.parse(await f.text())); } catch { found = new Map(); }
+  if (!found.size) return toast("That file has no savings entries. Choose a backup made by this app.");
+  const fresh = [...found].filter(([a]) => !base.has(a));
+  ask("Restore backup?", fresh.length+" new entries will be added. Entries already on this device stay as they are.", "Restore", null, () => {
+    fresh.forEach(([a,v]) => base.set(a,v)); persist(); render();
+  });
+};
+addEventListener("storage", e => { if (e.key === KEY || e.key === null) load(); });
+load();
+navigator.storage?.persist?.();
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
+})();
+</script>
+</body></html>
